@@ -1,0 +1,37 @@
+# 本机日志、工作文件与板卡备份
+/tmp/
+/output/
+/固件备份/
+/.playwright-cli/
+/工创智能搬运资料/
+/零件/
+
+# Python 环境与缓存
+.venv/
+.venv-*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# 功能板构建与本机烧录输出
+/源码/功能板跑图/build/
+/源码/功能板跑图/*.hex
+/源码/功能板跑图/*.elf
+*.o
+*.map
+
+# 本机配置与模型产物
+.env
+.env.*
+!.env.example
+/源码/competition/arm.json
+/源码/competition/chassis_trial.json
+/源码/competition/competition.json
+/源码/competition/perception.json
+/源码/vision_robot/models/
+/源码/vision_robot/*settings*.json
+/源码/vision_robot/config.local.json
+!/源码/vision_robot/*.example.json
+*.local.json

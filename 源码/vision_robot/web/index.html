@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>工创搬运 · 视觉工作台</title>
+<style>
+:root{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#18312b;background:#f0f4f1;font-size:14px}
+*{box-sizing:border-box}body{margin:0}header{padding:24px 32px;background:#173f35;color:#fff;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:24px;margin:0 0 7px}header p{margin:0;color:#bcd4ca}.badge{padding:7px 12px;border-radius:20px;background:#e9f0ec;color:#245b47;display:inline-block;font-size:12px}.warn{background:#fff0ce;color:#83580e}.bad{background:#ffe2df;color:#96362c}
+main{max-width:1500px;margin:auto;padding:22px 28px}.status{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.stat,.panel{background:#fff;border:1px solid #dce6df;border-radius:12px}.stat{padding:15px 18px}.stat strong{display:block;font-size:20px;margin-top:8px}.stat small{color:#667d72}
+.workspace{display:grid;grid-template-columns:minmax(480px,1.6fr) minmax(360px,1fr);gap:18px;align-items:start}.panel{padding:20px;margin-bottom:16px}h2{font-size:18px;margin:0 0 14px}h3{font-size:15px;margin:20px 0 10px}
+canvas{display:block;width:100%;height:auto;border-radius:7px;cursor:crosshair;background:#17231f;touch-action:none}.muted{color:#64796f;line-height:1.7;font-size:12px}.note{padding:10px 12px;background:#f3f7f3;border-left:3px solid #64a58a;line-height:1.7;margin:10px 0}.notice{padding:10px 15px;margin:0 0 16px;border-radius:8px;background:#e0eee5;min-height:40px}
+button{border:1px solid #d0ddd5;background:#fff;color:#214e3c;padding:9px 13px;border-radius:6px;cursor:pointer;font:inherit}button:hover{background:#edf5ef}button.primary{background:#27684e;color:white;border-color:#27684e}button.danger{color:#a03b2e;border-color:#dfb9b2}button:disabled{opacity:.5;cursor:wait}
+input,select{border:1px solid #cad9cf;border-radius:5px;padding:8px;font:inherit;max-width:100%;background:white;color:#18312b}input[type=number]{width:75px}label{display:inline-flex;gap:6px;align-items:center;margin:4px 7px 4px 0}a{color:#28664b}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.tabs{display:flex;gap:7px;margin-bottom:16px;flex-wrap:wrap}.tabs button.active{background:#173f35;color:#fff}.tab{display:none}.tab.active{display:block}.colors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.color{padding:12px 5px;text-align:left}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;border:1px solid #ddd}.color small{display:block;font-size:11px;margin-top:5px;color:#6f7e76}.color.chosen{outline:2px solid #27684e}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{border-bottom:1px solid #e7eee9;padding:8px 5px;text-align:left}th{color:#678074;font-weight:normal}pre{white-space:pre-wrap;word-break:break-word;font:12px/1.6 monospace;max-height:260px;overflow:auto;background:#f5f7f5;padding:12px;border-radius:7px}.metric{font:24px monospace;font-weight:bold;color:#236d4e}.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.slot{padding:12px 5px;text-align:center;background:#f3f6f2;border-radius:7px;min-height:63px}.slot span{display:block;margin-top:5px}.progress{height:6px;border-radius:4px;background:#e4ece6;margin:12px 0;overflow:hidden}.progress div{height:100%;background:#3b936d;width:0}.simgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.hide{display:none}footer{padding:10px 0 24px;color:#718177;font-size:12px}
+@media(max-width:960px){.workspace{grid-template-columns:1fr}.status{grid-template-columns:repeat(2,1fr)}header{padding:20px}main{padding:16px}.simgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div><h1>工创搬运 · 视觉工作台</h1><p>YOLO 轮廓分割 / 六色判断 / 坐标标定 / 转盘追踪</p></div><span class="badge warn">预览与模拟 · 执行机构未连接</span></header>
+<main>
+<div id="notice" class="notice">正在连接摄像头服务…</div>
+<div class="status">
+<div class="stat"><small>图像来源</small><strong id="source">连接中</strong></div>
+<div class="stat"><small>采集 / 分析速率</small><strong id="fps">—</strong></div>
+<div class="stat"><small>已采样颜色</small><strong id="colorCount">0 / 6</strong></div>
+<div class="stat"><small>当前平面</small><strong id="planeStatus">未标定</strong></div>
+</div>
+<div class="workspace">
+<section>
+<div class="panel">
+<h2>实时图像 <span class="badge" id="frameState">等待新帧</span> <span class="badge" id="detectorState">YOLO 加载中</span></h2>
+<canvas id="frame" width="640" height="480" aria-label="摄像头实时图像与标定选择区域"></canvas>
+<div class="row">
+<label>选择方式 <select id="pickMode"><option value="roi">拖框选颜色 / 数字</option><option value="fit">标定点 A → B → C → D</option><option value="validate">验证点 E → F → G</option><option value="reference">参考点（单击）</option></select></label>
+<button id="clearSelection">清除选择</button><button id="capture">保存样张</button>
+</div>
+<div id="selectionText" class="muted">拖动框选物料内部；框选样本应避开背景与反光。</div>
+<div class="note">彩色描边和半透明区域表示目标轮廓，中心十字是分割区域质心，用于检查识别和追踪，尚未被实物验证为夹爪抓取中心。黄色十字是示教参考点。</div>
+<details open><summary>识别模型</summary>
+<div class="row"><label>模式 <select id="detectorBackend"><option value="yolo">YOLO 实例分割</option><option value="color">旧颜色算法（对照）</option></select></label>
+<label>输入尺寸 <select id="yoloImgSize"><option>192</option><option>256</option><option selected>320</option><option>416</option><option>640</option></select></label>
+<label>置信度 <input id="yoloConfidence" type="number" min=".01" max=".99" step=".05" value=".35"></label></div>
+<label style="width:100%">模型路径 <input id="yoloModel" style="width:100%" value="models/yolo11n-seg.pt"></label>
+<div class="row"><label><input id="materialModel" type="checkbox">这是已针对实际物料训练并验证的模型</label><button id="applyDetector" class="primary">应用模型</button></div>
+<p class="muted" id="modelStatus">正在读取模型状态。</p>
+<p class="muted">默认通用模型用于验证分割和描边，不保证识别比赛物料。使用自己的分割权重后，在此填写树莓派上的文件或 NCNN 目录路径。颜色在模型分出的区域内判断，采样不能替代模型训练。模型失败会明确报错，不自动切回颜色算法。</p>
+</details>
+<div class="row"><label>当前工作平面 <select id="activePlane"><option value="raw">转盘取料面</option><option value="process">粗加工面</option><option value="storage">暂存平面</option><option value="stack">第一层物料顶面</option><option value="process_top">粗加工物料顶面</option><option value="stack_top">两层码垛顶面</option><option value="cargo">车载物料顶面</option></select></label>
+<label>最小轮廓面积 <input id="minArea" type="number" value="180" min="20"></label><button id="applyFilter">应用</button></div>
+<div class="row"><button id="setROI">将选框作为识别区域</button><button id="clearROI">恢复全画面</button></div>
+<table><thead><tr><th>类别 / 颜色 / 跟踪</th><th>YOLO 置信度</th><th>中心像素</th><th>平面 mm</th><th>稳定 / 速度 px/s</th></tr></thead><tbody id="detections"></tbody></table>
+</div>
+<div class="panel">
+<h2>当前定位结果</h2>
+<div class="row"><label>目标 <select id="targetKind"><option value="color">物料颜色</option><option value="ring">圆环编号</option></select></label>
+<label>圆环 <select id="targetSlot"><option>1</option><option>2</option><option>3</option></select></label>
+<label>参考类型 <select id="targetRole"><option value="pick">取料</option><option value="place">放料</option></select></label><button id="applyTarget">设置目标</button></div>
+<div class="metric" id="targetError">— mm</div><p id="targetNote" class="muted">尚无有效定位</p>
+<div class="note">毫米坐标相对于你定义的平面原点。内参、独立验证、夹爪与车体外参是不同步骤；当前界面不会发送物理运动命令。</div>
+</div>
+</section>
+<aside>
+<div class="panel">
+<div class="tabs"><button class="active" data-tab="colors">1 六色</button><button data-tab="calibration">2 标定</button><button data-tab="tasks">3–5 任务</button></div>
+<div id="tab-colors" class="tab active">
+<h2>用实际物料采样</h2><div id="colors" class="colors"></div>
+<div class="row"><button id="sampleColor" class="primary">采样选中颜色</button><button id="resetColor">恢复该色默认值</button></div>
+<p class="muted">操作：选颜色 → 在左图拖框圈住同色表面 → 采样。选框尽量覆盖物料亮面和暗面，避开背景与反光。YOLO 模式下，这些样本只用于分割区域内的六色判断，不决定物体边界。更换照明后应复查各色，尤其检查黑色是否抢判彩色暗部。YOLO 置信度来自模型；颜色相似度不是识别概率。</p>
+<h3>编号模板</h3><div class="row"><label>数字 <select id="digitSlot"><option>1</option><option>2</option><option>3</option></select></label><button id="sampleDigit">采样编号</button></div>
+<p class="muted" id="digitState">尚未采样编号。</p>
+<p class="muted">框选单个黑色数字并保留白边。三个编号都采样后，圆环才会输出编号；难以区分时保持“未知”，不强制猜测。</p>
+</div>
+<div id="tab-calibration" class="tab">
+<h2>先内参，再分平面标定</h2>
+<p><a href="/calibration-target.pdf" target="_blank" rel="noopener">打开 A4 横向标定 PDF（2页）</a></p>
+<p class="muted">先打印第1页，选择 A4 横向、实际大小 / 100%，用尺确认横向和竖向标线均为100 mm。棋盘内角点9×6，每格20 mm。贴在平整硬板上，保持640×480及镜头设置，采不同位置、距离及倾角。第2页稍后用于平面映射。</p>
+<div class="row"><label>列 <input id="boardCols" type="number" value="9"></label><label>行 <input id="boardRows" type="number" value="6"></label><label>格长 mm <input id="boardSquare" type="number" value="20"></label></div>
+<div class="row"><button id="captureBoard" class="primary">采一张棋盘图</button><button id="solveIntrinsics">计算内参</button><button id="clearBoard">清空本次采样</button></div>
+<p class="muted" id="intrinsicState">样本0张，内参未标定。</p>
+<h3>平面映射</h3>
+<p class="muted">将标定纸平放在当前实际工作高度。在左图选“标定点”，依次点击A、B、C、D中心。输入矩形实际尺寸和你定义的原点。不同高度分别保存；计算新内参会清除旧平面映射。</p>
+<div class="row"><label>宽 mm <input id="planeWidth" type="number" value="100"></label><label>高 mm <input id="planeHeight" type="number" value="60"></label></div>
+<div class="row"><label>原点X <input id="planeX" type="number" value="0"></label><label>原点Y <input id="planeY" type="number" value="0"></label><button id="fitPlane" class="primary">拟合当前平面</button></div>
+<h3>独立点验证</h3>
+<p class="muted">在左图选择“验证点”，依次点击E、F、G。其坐标分别为矩形宽高的(1/4,1/4)、(3/4,1/4)、(1/2,3/4)。必须使用新的点，不能复用拟合角点。</p>
+<div class="row"><label>允许误差 mm <input id="validationLimit" type="number" value="2" step=".1"></label><button id="validatePlane">验证映射</button></div>
+<p class="muted" id="planeDetails">尚无平面映射。</p>
+<h3>示教参考点</h3>
+<p class="muted">夹爪和目标位于正确关系时，先选取料/放料参考类型，再选择“参考点”单击实际对准位置。此操作记录视觉参考，不完成机械臂外参标定。</p>
+<button id="teachReference">保存当前参考点</button>
+</div>
+<div id="tab-tasks" class="tab">
+<h2>任务码与两批流程</h2>
+<p class="muted">摄像头每次解码均校验任务格式，连续两次一致才显示确认。可手动输入任务码做软件模拟。</p>
+<pre id="qrState">等待相机二维码。</pre>
+<label style="width:100%">任务码 <input id="taskCode" value="156+123+516+231" style="width:100%"></label>
+<div class="row"><button id="useQR">使用已确认扫码</button><button id="parseTask">检查任务与步骤</button></div>
+<pre id="taskPreview">第四组指定第二批粗加工槽位；第二批暂存按第一批同色位置码垛。</pre>
+<h3>单次抓放 → 两批任务闭环模拟</h3>
+<div class="note">模拟反馈独立于左侧实拍画面，不代表已经抓到真实物料。底盘和机械臂均未连接。每次动作经过观察、对准、执行、确认后，才更新计数。</div>
+<div class="row"><button id="startSimulation" class="primary">开始完整模拟</button><button id="stopSimulation" class="danger">停止模拟</button></div>
+<div class="row"><select id="fault"><option value="lost_target">目标丢失</option><option value="wrong_color">颜色错误</option><option value="grip_failure">抓取失败</option><option value="place_failure">放置失败</option><option value="timeout">动作超时</option></select><button id="injectFault">注入故障</button></div>
+<p id="simState" class="muted">未启动。</p><div class="progress"><div id="simProgress"></div></div>
+<div class="simgrid"><div>确认抓取<strong id="pickCount" style="display:block;font-size:24px">0</strong></div><div>确认放置<strong id="placeCount" style="display:block;font-size:24px">0</strong></div><div>模拟用时<strong id="simTime" style="display:block;font-size:24px">0 s</strong></div></div>
+<h3>车载料盘</h3><div id="cargoSlots" class="slots"></div><h3>粗加工位</h3><div id="processSlots" class="slots"></div><h3>暂存位 / 同色码垛</h3><div id="storageSlots" class="slots"></div>
+<h3>状态事件</h3><pre id="simEvents">没有事件。</pre>
+</div>
+</div>
+</aside>
+</div>
+<footer>所有配置保存在树莓派本地。当前版本只提供实拍视觉调试、标定和反馈模拟；实物抓放、车体外参与机械臂接口待接入。</footer>
+</main>
+<script>
+"use strict";
+const token="@@TOKEN@@", $=id=>document.getElementById(id);
+const colors={1:["红","#df514c"],2:["黄","#e5bd33"],3:["蓝","#3c63c4"],4:["绿","#419653"],5:["黑","#333b3a"],6:["浅蓝","#63c9dc"]};
+let chosenColor=1, roi=null, fitPoints=[], validatePoints=[], referencePoint=null, dragging=null, latest=null, frameImage=null, lastStateError=false, detectorDirty=false;
+function notice(message,bad){$("notice").textContent=message;$("notice").className="notice"+(bad?" bad":"");}
+async function api(route,body){
+ const response=await fetch(route,{method:"POST",headers:{"Content-Type":"application/json","X-Car-Token":token},body:JSON.stringify(body||{})});
+ const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||"操作失败");return data.result;
+}
+function on(id,fn){$(id).onclick=async()=>{const b=$(id);b.disabled=true;try{await fn();await refresh();}catch(e){notice(e.message,true);}finally{b.disabled=false;}};}
+function selectedROI(){if(!roi)throw Error("请先在左图拖动选择矩形区域");return roi;}
+function point(event){const r=$("frame").getBoundingClientRect();return [Math.max(0,Math.min($("frame").width-1,(event.clientX-r.left)*$("frame").width/r.width)),Math.max(0,Math.min($("frame").height-1,(event.clientY-r.top)*$("frame").height/r.height))];}
+function redraw(){
+ const canvas=$("frame"),ctx=canvas.getContext("2d");if(frameImage)ctx.drawImage(frameImage,0,0,canvas.width,canvas.height);
+ ctx.strokeStyle="#22d1dd";ctx.lineWidth=2;if(roi)ctx.strokeRect.apply(ctx,roi);
+ function marks(points,labels,color){ctx.fillStyle=color;ctx.strokeStyle=color;ctx.font="14px sans-serif";points.forEach((p,i)=>{ctx.beginPath();ctx.arc(p[0],p[1],5,0,2*Math.PI);ctx.stroke();ctx.fillText(labels[i],p[0]+7,p[1]-7);});}
+ marks(fitPoints,["A","B","C","D"],"#f3d544");marks(validatePoints,["E","F","G"],"#df94fa");if(referencePoint)marks([referencePoint],["REF"],"#66f49e");
+}
+$("frame").onpointerdown=e=>{const p=point(e);if($("pickMode").value==="roi"){dragging=p;$("frame").setPointerCapture(e.pointerId);}else{const mode=$("pickMode").value;if(mode==="fit"){if(fitPoints.length===4)fitPoints=[];fitPoints.push(p);}else if(mode==="validate"){if(validatePoints.length===3)validatePoints=[];validatePoints.push(p);}else referencePoint=p;selectionText();redraw();}};
+$("frame").onpointermove=e=>{if(!dragging)return;const p=point(e);roi=[Math.round(Math.min(p[0],dragging[0])),Math.round(Math.min(p[1],dragging[1])),Math.round(Math.abs(p[0]-dragging[0])),Math.round(Math.abs(p[1]-dragging[1]))];redraw();};
+$("frame").onpointerup=()=>{dragging=null;selectionText();};$("frame").onpointercancel=()=>{dragging=null;};
+function selectionText(){$("selectionText").textContent="选框："+(roi?roi.join(", "):"未选择")+"；拟合点 "+fitPoints.length+"/4；验证点 "+validatePoints.length+"/3；参考点 "+(referencePoint?referencePoint.map(Math.round).join(", "):"未选择");}
+$("clearSelection").onclick=()=>{roi=null;fitPoints=[];validatePoints=[];referencePoint=null;selectionText();redraw();};
+document.querySelectorAll("[data-tab]").forEach(button=>button.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===button));document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab.id==="tab-"+button.dataset.tab));});
+for(const id in colors){const b=document.createElement("button");b.className="color";b.id="color-"+id;b.innerHTML='<span class="dot" style="background:'+colors[id][1]+'"></span>'+id+" "+colors[id][0]+'<small>默认阈值 · 未采样</small>';b.onclick=async()=>{chosenColor=Number(id);try{await api("/api/target",{color:chosenColor,kind:"color"});await refresh();}catch(e){notice(e.message,true);}};$("colors").appendChild(b);}
+on("sampleColor",async()=>{await api("/api/colors/sample",{color:chosenColor,roi:selectedROI()});notice("已保存"+colors[chosenColor][0]+"色样本；请换光照和位置检查识别。");});
+on("resetColor",async()=>{await api("/api/colors/reset",{color:chosenColor});notice("已恢复该色的预览默认值。");});
+on("sampleDigit",async()=>{await api("/api/digits/sample",{slot:Number($("digitSlot").value),roi:selectedROI()});notice("编号模板已保存。");});
+on("capture",async()=>{const r=await api("/api/capture",{});notice("样张已保存："+r.file);});
+on("applyFilter",async()=>{await api("/api/vision/options",{min_area:Number($("minArea").value)});notice("轮廓面积筛选已保存。");});
+on("setROI",async()=>{await api("/api/vision/options",{roi:selectedROI()});notice("识别区域已设置。");});
+on("clearROI",async()=>{await api("/api/vision/options",{roi:null});notice("已恢复全画面。");});
+for(const id of ["detectorBackend","yoloModel","yoloImgSize","yoloConfidence","materialModel"])$(id).addEventListener("input",()=>{detectorDirty=true;});
+$("yoloModel").addEventListener("input",()=>{$("materialModel").checked=false;});
+on("applyDetector",async()=>{await api("/api/detector/options",{backend:$("detectorBackend").value,model:$("yoloModel").value,imgsz:Number($("yoloImgSize").value),confidence:Number($("yoloConfidence").value),material_model:$("materialModel").checked});detectorDirty=false;notice("识别设置已保存，正在加载模型。");});
+async function target(){await api("/api/target",{plane:$("activePlane").value,kind:$("targetKind").value,slot:Number($("targetSlot").value),color:chosenColor,reference:$("targetRole").value});}
+$("activePlane").onchange=()=>target().then(refresh).catch(e=>notice(e.message,true));on("applyTarget",async()=>{await target();notice("目标已更新。");});
+on("captureBoard",async()=>{const r=await api("/api/calibration/intrinsics/capture",{cols:Number($("boardCols").value),rows:Number($("boardRows").value),square_mm:Number($("boardSquare").value)});notice("有效棋盘样本："+r.count+" 张。");});
+on("clearBoard",async()=>{await api("/api/calibration/intrinsics/clear",{});notice("已清空本次棋盘采样，已有内参未删除。");});
+on("solveIntrinsics",async()=>{const r=await api("/api/calibration/intrinsics/solve",{});fitPoints=[];validatePoints=[];notice("内参已保存，重投影RMS "+r.rms_px.toFixed(3)+" px。旧平面映射已清除，请重新标定。");});
+function rectangle(){const w=Number($("planeWidth").value),h=Number($("planeHeight").value),x=Number($("planeX").value),y=Number($("planeY").value);if(!(w>0&&h>0&&w<=1000&&h<=1000&&Number.isFinite(x)&&Number.isFinite(y)))throw Error("请填写有效矩形尺寸与原点");return {w:w,h:h,x:x,y:y};}
+on("fitPlane",async()=>{if(fitPoints.length!==4)throw Error("请依次点击4个拟合点");const r=rectangle();await api("/api/calibration/plane/fit",{plane:$("activePlane").value,pixels:fitPoints,millimeters:[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]]});notice("平面已拟合；仍需3个独立点验证。");});
+on("validatePlane",async()=>{if(validatePoints.length!==3)throw Error("请依次点击E、F、G三个独立点");const r=rectangle();const checked=await api("/api/calibration/plane/validate",{plane:$("activePlane").value,pixels:validatePoints,millimeters:[[r.x+r.w*.25,r.y+r.h*.25],[r.x+r.w*.75,r.y+r.h*.25],[r.x+r.w*.5,r.y+r.h*.75]],limit_mm:Number($("validationLimit").value)});notice("独立验证"+(checked.passed?"通过":"未通过")+"；最大误差 "+checked.max_error_mm.toFixed(3)+" mm。",!checked.passed);});
+on("teachReference",async()=>{if(!referencePoint)throw Error("请选择参考点模式并单击实际对准位置");await api("/api/reference",{plane:$("activePlane").value,role:$("targetRole").value,point:referencePoint});notice("视觉参考点已保存；还需实物验证抓取中心。");});
+on("parseTask",async()=>{const r=await api("/api/task/parse",{code:$("taskCode").value});$("taskPreview").textContent="已校验："+r.code+"\n同色暂存映射："+JSON.stringify(r.storage_by_color)+"\n\n"+r.operations.map((op,i)=>(i+1)+". "+JSON.stringify(op)).join("\n");notice("任务码校验通过。");});
+on("useQR",async()=>{const q=latest&&latest.observation.qr;if(!q||!q.confirmed)throw Error("当前没有连续确认的相机任务码");$("taskCode").value=q.confirmed;notice("已填入相机确认的任务码。");});
+on("startSimulation",async()=>{await api("/api/simulation/start",{code:$("taskCode").value});notice("模拟已启动；实物执行机构未连接。");});
+on("stopSimulation",async()=>{await api("/api/simulation/stop",{});notice("模拟已停止。");});
+on("injectFault",async()=>{await api("/api/simulation/fault",{fault:$("fault").value});notice("已注入模拟故障，等待对应动作触发。");});
+function slots(id,data,stack){const node=$(id);node.replaceChildren();for(let i=1;i<=3;i++){const d=document.createElement("div");d.className="slot";const title=document.createElement("small");title.textContent="料位 "+i;d.appendChild(title);const v=document.createElement("span");const raw=data[i]||data[String(i)];const values=raw?(stack?raw:[raw]):[];v.textContent=values.length?values.map(c=>colors[c][0]).join(" ↑ "):"空";d.appendChild(v);node.appendChild(d);}}
+async function refresh(){
+ try{const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw Error("状态读取失败");const s=await r.json();latest=s;
+ $("source").textContent=s.source==="LIVE_CAMERA"?"实时 USB 相机":"图片回放";
+ $("fps").textContent=s.capture_fps+" / "+s.analysis_fps+" FPS";
+ $("frameState").textContent=s.capture_ready?("分析帧 "+(s.frame_age_ms===null?"加载中":s.frame_age_ms+" ms")):"相机未就绪";$("frameState").className="badge"+(s.capture_ready?"":" bad");
+ if(s.error)notice(s.error,true);else if(lastStateError)notice("服务已重新连接。");lastStateError=false;
+ const cfg=s.settings,det=s.detector||{},dcfg=cfg.detector;
+ $("detectorState").textContent=dcfg.backend==="yolo"?(det.ready?"YOLO 分割":"YOLO 等待 / 异常"):"颜色对照模式";$("detectorState").className="badge"+(det.ready?"":" warn");
+ $("modelStatus").textContent=(dcfg.backend==="yolo"?"模型："+dcfg.model+"；"+(dcfg.material_model?"专用物料模型":"通用模型预览，物料识别未验证")+(det.inference_ms!=null?"；分割耗时 "+det.inference_ms+" ms":"")+(det.error?"；"+det.error:""):"当前使用旧颜色算法对照，未运行 YOLO。");
+ if(!detectorDirty){$("detectorBackend").value=dcfg.backend;$("yoloModel").value=dcfg.model;$("yoloImgSize").value=dcfg.imgsz;$("yoloConfidence").value=dcfg.confidence;$("materialModel").checked=dcfg.material_model;}
+ let learned=0;for(const id in colors){const b=$("color-"+id),p=cfg.colors[id];if(p.learned)learned++;b.classList.toggle("chosen",Number(id)===chosenColor);b.querySelector("small").textContent=p.learned?"已采样 · "+p.sample_pixels+"像素":"默认阈值 · 未采样";}$("colorCount").textContent=learned+" / 6";
+ if(document.activeElement!==$("activePlane"))$("activePlane").value=cfg.active_plane;
+ const model=cfg.planes[cfg.active_plane];$("planeStatus").textContent=model?(model.validated?"独立验证通过":"仅拟合 · 未验证"):"未标定";
+ const intr=cfg.intrinsics;$("intrinsicState").textContent="本次样本 "+s.intrinsic_samples+" 张；"+(intr?"已保存内参，RMS "+intr.rms_px.toFixed(3)+" px":"内参未标定");
+ $("planeDetails").textContent=model?("拟合最大误差 "+model.fit_error_mm.toFixed(4)+" mm；"+(model.validation?"独立点最大误差 "+model.validation.max_error_mm.toFixed(3)+" mm":"尚无独立点验证")+(intr?"":"；未做去畸变，仅供预览")):"尚无平面映射。";
+ $("digitState").textContent="编号模板："+[1,2,3].map(i=>i+"号 "+((cfg.digit_templates[i]||[]).length)+"张").join(" / ");
+ const obs=s.observation||{},body=$("detections");body.replaceChildren();for(const d of obs.detections||[]){const tr=document.createElement("tr");const values=[d.name+" #"+d.track_id,d.confidence==null?"—":(d.confidence*100).toFixed(1)+"%",d.center_px.map(v=>v.toFixed(1)).join(", "),d.plane_mm?d.plane_mm.map(v=>v.toFixed(2)).join(", "):"未标定 / 超域",(d.stable?"稳定":"移动")+" / "+d.speed_px_s];for(const value of values){const td=document.createElement("td");td.textContent=value;tr.appendChild(td);}body.appendChild(tr);}
+ const t=obs.target||{};$("targetError").textContent=t.error_mm?t.error_mm.map(v=>v.toFixed(2)).join(" , ")+" mm":"— mm";$("targetNote").textContent=(t.valid?"平面测量可用。":"待标定 / 待验证。")+(t.note||"未找到指定目标");
+ const q=obs.qr||{};$("qrState").textContent=q.confirmed?"相机已连续确认："+q.confirmed:(q.raw?"读到："+q.raw+"\n"+q.error:"等待相机二维码。");
+ const sim=s.simulation;$("simState").textContent=sim.state+" / "+sim.phase+" / "+sim.message+"；步骤 "+sim.index+"/"+sim.total;$("simProgress").style.width=(sim.total?sim.index/sim.total*100:0)+"%";$("pickCount").textContent=sim.picks;$("placeCount").textContent=sim.places;$("simTime").textContent=sim.elapsed+" s";slots("cargoSlots",sim.cargo,false);slots("processSlots",sim.process,false);slots("storageSlots",sim.storage,true);
+ const logs=$("simEvents");const bottom=logs.scrollTop+logs.clientHeight>=logs.scrollHeight-20;logs.textContent=sim.events.map(e=>e.at.toFixed(2)+"s "+e.message).join("\n")||"没有事件。";if(bottom)logs.scrollTop=logs.scrollHeight;
+ }catch(e){notice("服务连接中断，请检查程序和SSH通道。",true);lastStateError=true;}
+}
+async function nextFrame(){
+ try{const r=await fetch("/api/frame.jpg?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("暂无图像");const blob=await r.blob();const image=await createImageBitmap(blob);const canvas=$("frame");if(canvas.width!==image.width||canvas.height!==image.height){canvas.width=image.width;canvas.height=image.height;roi=null;fitPoints=[];validatePoints=[];referencePoint=null;selectionText();}if(frameImage)frameImage.close();frameImage=image;redraw();}catch(e){}finally{setTimeout(nextFrame,140);}
+}
+refresh().then(()=>{if($("notice").textContent==="正在连接摄像头服务…")notice("先检查 YOLO 模型与轮廓显示，再采样目标颜色。通用模型尚未适配比赛物料。");});setInterval(refresh,500);nextFrame();
+</script>
+</body></html>
