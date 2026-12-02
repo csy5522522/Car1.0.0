@@ -1,0 +1,15 @@
+# 本仓库以功能板、MaixCAM 及其发布说明为跟踪范围。
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/版本管理/
+!/源码/
+/源码/*
+!/源码/功能板跑图/
+!/源码/功能板雷达串口桥/
+!/源码/maixcam_pro/
+**/__pycache__/
+*.py[cod]
+**/build/
+*.hex

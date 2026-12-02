@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "field_measured": false,
+  "navigation": {
+    "body_mm": 260,
+    "clearance_mm": 8,
+    "yaw_tolerance_deg": 3,
+    "station_tolerance_mm": 4,
+    "linear_mm_s": 60,
+    "angular_deg_s": 20,
+    "waypoints": {
+      "start": [2250, 2250],
+      "qr": [2250, 1200],
+      "center": [1200, 1200],
+      "raw": [1200, 2075],
+      "northwest": [325, 2075],
+      "storage": [325, 1200],
+      "southwest": [325, 325],
+      "process": [1200, 325],
+      "parking_entry": [2250, 325],
+      "finish": [2250, 150]
+    }
+  },
+  "radar": {
+    "node": 1,
+    "scan_validated": false,
+    "field_transform": [-1, 0, 2400, 0, 1, 0],
+    "obstacle_pad_mm": 12,
+    "expected_obstacle_count": null,
+    "expected_pose": {"1": null}
+  },
+  "io": {"chassis_port": null, "chassis_baud": 115200, "radar_port": null}
+}

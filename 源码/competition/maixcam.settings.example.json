@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "camera": {"width": 320, "height": 240, "fps": 30, "rotation_deg": 180},
+  "detector": {"backend": "color"},
+  "vision": {"min_solid_fraction": 0.55}
+}

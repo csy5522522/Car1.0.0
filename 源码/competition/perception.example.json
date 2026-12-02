@@ -1,0 +1,23 @@
+{
+  "raw": {"plane": "raw", "roi_px": null, "anchor_validated": false},
+  "cargo": {
+    "1": {"plane": "cargo", "roi_px": null, "anchor_validated": false},
+    "2": {"plane": "cargo", "roi_px": null, "anchor_validated": false},
+    "3": {"plane": "cargo", "roi_px": null, "anchor_validated": false}
+  },
+  "process": {
+    "1": {"plane": "process_top", "roi_px": null, "ring_roi_px": null, "anchor_validated": false},
+    "2": {"plane": "process_top", "roi_px": null, "ring_roi_px": null, "anchor_validated": false},
+    "3": {"plane": "process_top", "roi_px": null, "ring_roi_px": null, "anchor_validated": false}
+  },
+  "storage": {
+    "1": {"plane": "stack", "roi_px": null, "ring_roi_px": null, "anchor_validated": false},
+    "2": {"plane": "stack", "roi_px": null, "ring_roi_px": null, "anchor_validated": false},
+    "3": {"plane": "stack", "roi_px": null, "ring_roi_px": null, "anchor_validated": false}
+  },
+  "stack": {
+    "1": {"plane": "stack_top", "roi_px": null, "min_shift_px": null, "min_box_height_gain_px": null, "anchor_validated": false},
+    "2": {"plane": "stack_top", "roi_px": null, "min_shift_px": null, "min_box_height_gain_px": null, "anchor_validated": false},
+    "3": {"plane": "stack_top", "roi_px": null, "min_shift_px": null, "min_box_height_gain_px": null, "anchor_validated": false}
+  }
+}
