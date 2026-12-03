@@ -136,15 +136,18 @@ static void check_retraction(int32_t start, int32_t home_readback)
 
 int main(void)
 {
-    const int32_t initial[] = {580,581,586,587,607,627,628,1700,1747,1797,1817,1818};
+    const int32_t initial[] = {571,572,573,580,581,586,587,607,627,628,1700,1747,1797,1816,1817,1818};
     for (size_t i = 0; i < sizeof initial / sizeof *initial; ++i) {
         const int32_t start = initial[i];
-        check_extension(start, true, false, start >= 581 && start <= 1817);
-        check_extension(start, true, true, start >= 581 && start <= 1817);
-        check_extension(start, false, false, start >= 587 && start <= 1817);
+        const bool accepted = start >= 572 && start <= 1817;
+        check_extension(start, true, false, accepted);
+        check_extension(start, true, true, accepted);
+        check_extension(start, false, false, accepted);
+        check_extension(start, false, true, accepted);
         check_retraction(start, 607);
     }
     check_failed_startup_home();
+    check_retraction(1797, 572);
     check_retraction(1797, 586);
     check_retraction(1797, 587);
     check_retraction(1797, 627);

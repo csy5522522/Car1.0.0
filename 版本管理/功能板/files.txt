@@ -12,8 +12,6 @@
 源码/功能板跑图/auto_radar.h
 源码/功能板跑图/auto_trial.c
 源码/功能板跑图/auto_trial.h
-源码/功能板跑图/auto_trial_f407_115200_radar_key1_u31_1797_right_first_stop3_yaw15_imu_wheel_log.hex
-源码/功能板跑图/build/auto_trial_115200_radar_key1_u31_1797_right_first_stop3_yaw15_imu_wheel_log/auto_trial_f407_115200_radar_key1_u31_1797_right_first_stop3_yaw15_imu_wheel_log.elf
 源码/功能板跑图/build_auto_trial.py
 源码/功能板跑图/build_firmware.py
 源码/功能板跑图/key2_field.c
@@ -45,3 +43,5 @@
 源码/功能板雷达串口桥/build.py
 源码/功能板雷达串口桥/build/f407_cn4_u24_bridge.elf
 源码/功能板雷达串口桥/build/f407_cn4_u24_bridge.hex
+版本管理/功能板/产物/v1.0.1/Car1.0.0-F407-course-v1.0.1.elf
+版本管理/功能板/产物/v1.0.1/Car1.0.0-F407-course-v1.0.1.hex

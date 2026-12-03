@@ -2,7 +2,7 @@
 
 enum {
     RADAR_SERVO_ID = 1,
-    KEY1_START_MIN = 581,
+    SERVO_START_MIN = 572,
     HOLD_SPEED = 150, TRAVEL_SPEED = 400, ACCELERATION = 10,
     SETTLE_POLL_MS = 80, SETTLE_MAX_GAP_MS = 160, SETTLE_WINDOW_MS = 500,
     SETTLE_TIMEOUT_MS = 2500, SETTLE_MAX_SPAN = 6
@@ -95,9 +95,8 @@ static uint8_t check_stationary_base(Exchange *op)
     return SERVO_OK;
 }
 
-static bool within_travel(int32_t position, bool key1_start)
+static bool within_travel(int32_t position, int32_t minimum)
 {
-    int32_t minimum = key1_start ? KEY1_START_MIN : KEY2_SERVO_HOME - KEY2_SERVO_TOLERANCE;
     return position >= minimum && position <= KEY2_SERVO_EXTENDED + KEY2_SERVO_TOLERANCE;
 }
 
@@ -109,7 +108,7 @@ static uint8_t extend(Key2Servo *servo, Exchange *op, bool key1_scan)
     if (error) return error;
     servo->initial_position = servo->position;
     servo->position_known = true;
-    if (!within_travel(servo->initial_position, key1_scan)) return SERVO_OUT_OF_RANGE;
+    if (!within_travel(servo->initial_position, SERVO_START_MIN)) return SERVO_OUT_OF_RANGE;
     error = torque(op, 0x33, false, true, &servo->initial_torque);
     if (error) return error;
     servo->torque_known = true;
@@ -217,7 +216,8 @@ bool key2_servo_retract(Key2Servo *servo)
 
     uint8_t error = check_stationary_base(&op);
     if (!error) error = read_position(&op, true, &servo->position);
-    if (!error && !within_travel(servo->position, false)) error = SERVO_OUT_OF_RANGE;
+    if (!error && !within_travel(servo->position, KEY2_SERVO_HOME - KEY2_SERVO_TOLERANCE))
+        error = SERVO_OUT_OF_RANGE;
     if (!error) error = move_and_verify(servo, &op, KEY2_SERVO_HOME, TRAVEL_SPEED);
     servo->retracted = error == SERVO_OK;
     return motion_result(servo, &op, error);
