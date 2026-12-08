@@ -1,0 +1,2 @@
+-r requirements-yolo.txt
+pnnx==20261020

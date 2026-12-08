@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "start_zone": 1,
+  "field_validated": false,
+  "navigation": {
+    "body_mm": 260,
+    "clearance_mm": 8,
+    "yaw_tolerance_deg": 3,
+    "station_tolerance_mm": 4,
+    "linear_mm_s": 280,
+    "angular_deg_s": 65,
+    "stations": {
+      "start1": [2250, 2250, 180],
+      "start2": [2250, 150, 180],
+      "qr": [2075, 1200, 0],
+      "raw": [1200, 2075, 90],
+      "process": [1200, 325, 270],
+      "storage": [325, 1200, 180]
+    }
+  },
+  "radar": {
+    "node": 1,
+    "scan_validated": false,
+    "field_transform": [-1, 0, 2400, 0, 1, 0],
+    "obstacle_pad_mm": 12,
+    "expected_obstacle_count": null,
+    "expected_pose": {"1": null, "2": null}
+  },
+  "io": {
+    "chassis_port": null,
+    "chassis_baud": 115200,
+    "radar_port": null,
+    "scanner_port": null,
+    "vision_port": null,
+    "start_gpio": null,
+    "estop_gpio": null,
+    "display_verified_12mm": false,
+    "display_font_px": 56,
+    "vision_directory": "~/.local/share/car-vision",
+    "perception_file": "perception.json",
+    "arm_file": "arm.json"
+  }
+}

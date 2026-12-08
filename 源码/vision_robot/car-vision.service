@@ -1,0 +1,13 @@
+[Unit]
+Description=Car Vision camera calibration and task simulation
+After=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=/absolute/path/to/repository/源码
+ExecStart=/absolute/path/to/repository/源码/.venv-yolo/bin/python -m vision_robot.server --port 8765
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

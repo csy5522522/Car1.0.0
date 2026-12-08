@@ -1,0 +1,101 @@
+{
+  "schema_version": 6,
+  "name": "28×26 cm 空场试跑（启停区1靠原图左线到十字中心）",
+  "waypoints": [
+    {
+      "waypoint_id": "P1",
+      "name": "出区内移点",
+      "x_mm": 175,
+      "y_mm": -155,
+      "yaw_deg": 0
+    },
+    {
+      "waypoint_id": "P2",
+      "name": "二维码板同一横线",
+      "x_mm": 1050,
+      "y_mm": -155,
+      "yaw_deg": 0
+    },
+    {
+      "waypoint_id": "P3",
+      "name": "十字中心",
+      "x_mm": 1050,
+      "y_mm": -1030,
+      "yaw_deg": 0
+    }
+  ],
+  "segments": [
+    {
+      "segment_id": "CURRENT->P1",
+      "start_id": "CURRENT",
+      "end_id": "P1",
+      "geometry_mode": "polyline",
+      "cruise_speed_mm_s": 45,
+      "turn_speed_mm_s": 45,
+      "heading_mode": "fixed",
+      "end_action": "stop",
+      "corner_radius_mm": 0,
+      "corner_parameter_mode": "radius",
+      "wait_duration_ms": 0,
+      "row_type": "move"
+    },
+    {
+      "segment_id": "P1->P2",
+      "start_id": "P1",
+      "end_id": "P2",
+      "geometry_mode": "polyline",
+      "cruise_speed_mm_s": 59,
+      "turn_speed_mm_s": 59,
+      "heading_mode": "fixed",
+      "end_action": "stop",
+      "corner_radius_mm": 0,
+      "corner_parameter_mode": "radius",
+      "wait_duration_ms": 0,
+      "row_type": "move"
+    },
+    {
+      "segment_id": "P2->P3",
+      "start_id": "P2",
+      "end_id": "P3",
+      "geometry_mode": "polyline",
+      "cruise_speed_mm_s": 59,
+      "turn_speed_mm_s": 59,
+      "heading_mode": "fixed",
+      "end_action": "stop",
+      "corner_radius_mm": 0,
+      "corner_parameter_mode": "radius",
+      "wait_duration_ms": 0,
+      "row_type": "move"
+    }
+  ],
+  "settings": {
+    "maximum_speed_mm_s": 1200.0,
+    "maximum_accel_mm_s2": 800.0,
+    "maximum_jerk_mm_s3": 4000.0,
+    "maximum_wz_deg_s": 120.0,
+    "maximum_angular_accel_deg_s2": 200.0,
+    "maximum_angular_jerk_deg_s3": 2000.0,
+    "corner_radius_mm": 0,
+    "maximum_lateral_accel_mm_s2": 2000.0,
+    "maximum_lateral_jerk_mm_s3": 8000.0,
+    "cross_track_kp": 1.8,
+    "cross_track_limit_mm_s": 40.0,
+    "heading_kp": 2.0,
+    "heading_damping": 0.8,
+    "capture_distance_mm": 30.0,
+    "tangent_wz_reserve": 0.8,
+    "profile_name": "custom",
+    "turn_transition_accel_mm_s2": 800.0,
+    "turn_transition_jerk_mm_s3": 4000.0,
+    "corner_parameter_mode": "radius"
+  },
+  "rotations": [],
+  "loop_count": 1,
+  "editor_defaults": {
+    "cruise_speed_mm_s": 59,
+    "turn_speed_mm_s": 59,
+    "auto_turn_speed": false,
+    "geometry_mode": "polyline",
+    "heading_mode": "fixed"
+  }
+}

@@ -1,0 +1,4 @@
+# 底盘串口回读及功能板 SWD 日志读取
+pyserial>=3.5,<4
+pyocd>=0.46,<1
+pyelftools>=0.29,<1
