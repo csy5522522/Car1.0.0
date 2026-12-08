@@ -43,5 +43,10 @@
 源码/功能板雷达串口桥/build.py
 源码/功能板雷达串口桥/build/f407_cn4_u24_bridge.elf
 源码/功能板雷达串口桥/build/f407_cn4_u24_bridge.hex
+源码/maixcam_pro/qr_stage1.py
 版本管理/功能板/产物/v1.0.1/Car1.0.0-F407-course-v1.0.1.elf
 版本管理/功能板/产物/v1.0.1/Car1.0.0-F407-course-v1.0.1.hex
+版本管理/功能板/产物/v1.1.0/Car1.0.0-F407-course-cn4-v1.1.0.elf
+版本管理/功能板/产物/v1.1.0/Car1.0.0-F407-course-cn4-v1.1.0.hex
+版本管理/功能板/产物/v1.1.0/Car1.0.0-F407-course-cn8-v1.1.0.elf
+版本管理/功能板/产物/v1.1.0/Car1.0.0-F407-course-cn8-v1.1.0.hex

@@ -633,6 +633,6 @@ const uintptr_t vector_table[] = {
     [12] = (uintptr_t)Fault_Handler, [14] = (uintptr_t)Fault_Handler,
     [15] = (uintptr_t)SysTick_Handler,
 #if TRIAL_KEY1_FIELD
-    [16 + 37] = (uintptr_t)qr_rx_irq,
+    [16 + QR_UART_IRQ] = (uintptr_t)qr_rx_irq,
 #endif
 };

@@ -133,10 +133,15 @@ def main():
     trial.add_argument("--to-center", action="store_true", help="KEY1 启动，空场走至十字中心停机")
     trial.add_argument("--full-route", action="store_true", help="KEY1 启动，沿十段通道中线走至启停区 2")
     trial.add_argument("--key1-field", action="store_true", help="KEY1 伸出扫场、收回、绕障、实际读码后沿中线到场地中心")
+    qr = parser.add_mutually_exclusive_group()
+    qr.add_argument("--qr-cn4", dest="qr_port", action="store_const", const="cn4", help="KEY1 从 CN4 以 9600 接收任务码")
+    qr.add_argument("--qr-cn8", dest="qr_port", action="store_const", const="cn8", help="KEY1 从 CN8 以 115200 接收任务码")
     parser.add_argument("--key2-scan", action="store_true", help="保留 KEY1 全程跑图，KEY2 原地伸出雷达并记录启停区 1 扫描")
     args = parser.parse_args()
     if args.key1_field and (args.mode != "radar" or args.chassis_baud != 115200):
         parser.error("--key1-field 需要雷达模式和此车的 115200 底盘串口")
+    if args.qr_port and not args.key1_field:
+        parser.error(f"--qr-{args.qr_port} 需要 --key1-field")
     if args.key2_scan and (not args.full_route or args.chassis_baud != 115200):
         parser.error("--key2-scan 需要 --full-route 和底板波特率 115200")
     if (args.first_leg_test or args.to_center or args.full_route) and args.mode != "empty":
@@ -150,6 +155,8 @@ def main():
         test_suffix += "_key2_scan_batch32_retract_settled"
     if args.key1_field:
         test_suffix = "_key1_u31_1797_right_first_stop3_yaw15"
+    if args.qr_port:
+        test_suffix += f"_qr_{args.qr_port}"
     variation = f"{args.chassis_baud}_{args.mode}{test_suffix}_imu_wheel_log"
     name = f"auto_trial_f407_{variation}"
     build = FOLDER / "build" / f"auto_trial_{variation}"
@@ -166,6 +173,8 @@ def main():
         ]
         scan_objects = []
         layout = []
+        if args.qr_port:
+            compiler.append(f"-DTRIAL_QR_{args.qr_port.upper()}")
         if args.key2_scan or args.key1_field:
             compiler.append("-DTRIAL_KEY2_SCAN=1")
             layout.append("-Wl,--defsym=reserve_key2_flash=1")
@@ -182,7 +191,7 @@ def main():
             "-Wl,--end-group", "-o", str(elf),
         ], cwd=FOLDER, check=True)
         subprocess.run(["arm-none-eabi-size", str(elf)], cwd=FOLDER, check=True)
-        image = FOLDER / f"{name}.hex"
+        image = (build if args.qr_port else FOLDER) / f"{name}.hex"
         subprocess.run(["arm-none-eabi-objcopy", "-O", "ihex", str(elf), str(image)], cwd=FOLDER, check=True)
         print(image)
     except (OSError, KeyError, TypeError, ValueError, subprocess.CalledProcessError) as error:

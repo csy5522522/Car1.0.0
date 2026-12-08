@@ -1,25 +1,53 @@
 #include "qr_alignment.h"
 
-/* CY-SCAN01 TX -> functional board CN2 pin 1 (PA10, USART1 RX), 9600 8N1.
- * CN2 pin 2 stays undriven. USART3 and UART5 are independent buses. */
+/* The scanner connects to pin 1 (RX) and shares ground.
+ * The TX pin stays undriven. USART3 and the U24 radar on UART5 are independent. */
 #ifndef QR_REG
 #define QR_REG(address) (*(volatile uint32_t *)(address))
 #endif
 #define RCC_AHB1ENR  QR_REG(0x40023830u)
-#define RCC_APB2ENR  QR_REG(0x40023844u)
-#define GPIOA_MODER  QR_REG(0x40020000u)
-#define GPIOA_PUPDR  QR_REG(0x4002000Cu)
-#define GPIOA_AFRH   QR_REG(0x40020024u)
-#define USART1_SR    QR_REG(0x40011000u)
-#define USART1_DR    QR_REG(0x40011004u)
-#define USART1_BRR   QR_REG(0x40011008u)
-#define USART1_CR1   QR_REG(0x4001100Cu)
-#define USART1_CR2   QR_REG(0x40011010u)
-#define USART1_CR3   QR_REG(0x40011014u)
-#define NVIC_ISER1   QR_REG(0xE000E104u)
-#define NVIC_ICER1   QR_REG(0xE000E184u)
-#define NVIC_ICPR1   QR_REG(0xE000E284u)
-#define USART1_IRQ_BIT (1u << (37u - 32u))
+#ifdef TRIAL_QR_CN8
+#define QR_UART_BASE 0x40011400u /* CN8.1, USART6_RX on PC7 */
+#define QR_UART_ENR  QR_REG(0x40023844u)
+#define QR_UART_CLOCK (1u << 5)
+#define QR_RX_PIN    7u
+#define QR_GPIO_BASE 0x40020800u
+#define QR_GPIO_CLOCK (1u << 2)
+#define QR_RX_AF     8u
+#define QR_BAUD      115200u
+#else
+#define QR_GPIO_BASE 0x40020000u
+#define QR_GPIO_CLOCK 1u
+#define QR_RX_AF     7u
+#define QR_BAUD      9600u
+#ifdef TRIAL_QR_CN4
+#define QR_UART_BASE 0x40004400u /* CN4.1, USART2_RX on PA3 */
+#define QR_UART_ENR  QR_REG(0x40023840u)
+#define QR_UART_CLOCK (1u << 17)
+#define QR_RX_PIN    3u
+#else
+#define QR_UART_BASE 0x40011000u /* CN2.1, USART1_RX on PA10 */
+#define QR_UART_ENR  QR_REG(0x40023844u)
+#define QR_UART_CLOCK (1u << 4)
+#define QR_RX_PIN    10u
+#endif
+#endif
+#define QR_GPIO_MODER QR_REG(QR_GPIO_BASE)
+#define QR_GPIO_PUPDR QR_REG(QR_GPIO_BASE + 0x0Cu)
+#define QR_GPIO_AFR  QR_REG(QR_GPIO_BASE + 0x20u + 4u * (QR_RX_PIN / 8u))
+#define QR_RX_MODE_SHIFT (2u * QR_RX_PIN)
+#define QR_RX_AF_SHIFT (4u * (QR_RX_PIN % 8u))
+#define QR_UART_SR   QR_REG(QR_UART_BASE + 0x00u)
+#define QR_UART_DR   QR_REG(QR_UART_BASE + 0x04u)
+#define QR_UART_BRR  QR_REG(QR_UART_BASE + 0x08u)
+#define QR_UART_CR1  QR_REG(QR_UART_BASE + 0x0Cu)
+#define QR_UART_CR2  QR_REG(QR_UART_BASE + 0x10u)
+#define QR_UART_CR3  QR_REG(QR_UART_BASE + 0x14u)
+#define QR_IRQ_OFFSET (4u * (QR_UART_IRQ / 32u))
+#define QR_IRQ_ENABLE QR_REG(0xE000E100u + QR_IRQ_OFFSET)
+#define QR_IRQ_DISABLE QR_REG(0xE000E180u + QR_IRQ_OFFSET)
+#define QR_IRQ_CLEAR QR_REG(0xE000E280u + QR_IRQ_OFFSET)
+#define QR_UART_IRQ_BIT (1u << (QR_UART_IRQ % 32u))
 
 static volatile bool active, complete;
 static volatile char received[QR_TASK_SIZE];
@@ -50,33 +78,33 @@ static bool valid_task(void)
 void qr_open_window(void)
 {
     if (active) return;
-    RCC_AHB1ENR |= 1u;
-    RCC_APB2ENR |= 1u << 4;
-    (void)RCC_APB2ENR;
-    GPIOA_AFRH  = (GPIOA_AFRH & ~(15u << 8)) | (7u << 8);
-    GPIOA_PUPDR = (GPIOA_PUPDR & ~(3u << 20)) | (1u << 20);
-    GPIOA_MODER = (GPIOA_MODER & ~(3u << 20)) | (2u << 20);
-    USART1_CR1 = 0;
-    USART1_CR2 = 0;
-    USART1_CR3 = 0;
-    USART1_BRR = (16000000u + 4800u) / 9600u;
-    (void)USART1_SR;
-    (void)USART1_DR; /* Drop any byte or error left by a prior window. */
-    NVIC_ICPR1 = USART1_IRQ_BIT;
+    RCC_AHB1ENR |= QR_GPIO_CLOCK;
+    QR_UART_ENR |= QR_UART_CLOCK;
+    (void)QR_UART_ENR;
+    QR_GPIO_AFR = (QR_GPIO_AFR & ~(15u << QR_RX_AF_SHIFT)) | (QR_RX_AF << QR_RX_AF_SHIFT);
+    QR_GPIO_PUPDR = (QR_GPIO_PUPDR & ~(3u << QR_RX_MODE_SHIFT)) | (1u << QR_RX_MODE_SHIFT);
+    QR_GPIO_MODER = (QR_GPIO_MODER & ~(3u << QR_RX_MODE_SHIFT)) | (2u << QR_RX_MODE_SHIFT);
+    QR_UART_CR1 = 0;
+    QR_UART_CR2 = 0;
+    QR_UART_CR3 = 0;
+    QR_UART_BRR = (16000000u + QR_BAUD / 2u) / QR_BAUD;
+    (void)QR_UART_SR;
+    (void)QR_UART_DR; /* Drop any byte or error left by a prior window. */
+    QR_IRQ_CLEAR = QR_UART_IRQ_BIT;
     used = 0;
     discard = false;
     complete = false;
     active = true;
-    USART1_CR1 = (1u << 13) | (1u << 5) | (1u << 2); /* UE, RXNEIE, RE. */
-    NVIC_ISER1 = USART1_IRQ_BIT;
+    QR_UART_CR1 = (1u << 13) | (1u << 5) | (1u << 2); /* UE, RXNEIE, RE. */
+    QR_IRQ_ENABLE = QR_UART_IRQ_BIT;
 }
 
 void qr_close_window(void)
 {
     if (!active) return;
-    NVIC_ICER1 = USART1_IRQ_BIT;
-    USART1_CR1 = 0;
-    NVIC_ICPR1 = USART1_IRQ_BIT;
+    QR_IRQ_DISABLE = QR_UART_IRQ_BIT;
+    QR_UART_CR1 = 0;
+    QR_IRQ_CLEAR = QR_UART_IRQ_BIT;
     active = false;
     complete = false;
 }
@@ -88,9 +116,9 @@ bool qr_task_ready(void)
 
 void qr_rx_irq(void)
 {
-    const uint32_t status = USART1_SR;
+    const uint32_t status = QR_UART_SR;
     if (!(status & ((1u << 5) | 0x0Fu))) return;
-    const uint8_t byte = (uint8_t)USART1_DR;
+    const uint8_t byte = (uint8_t)QR_UART_DR;
     if (!active || complete) return;
     if (status & 0x0Fu) {
         /* A UART error makes the entire current scan unreliable. */
@@ -100,7 +128,7 @@ void qr_rx_irq(void)
         if (!discard && used == QR_TASK_SIZE - 1u && valid_task()) {
             received[used] = '\0';
             complete = true;
-            USART1_CR1 = 0; /* Latch the first valid task until the caller takes it. */
+            QR_UART_CR1 = 0; /* Latch the first valid task until the caller takes it. */
         }
         used = 0;
         discard = false;

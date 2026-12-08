@@ -54,6 +54,29 @@ def matches_preview_shape(blob, shape):
     return fill >= 0.90 and 0.30 <= aspect < 0.86
 
 
+def draw_qr_result(frame, code, payload, image):
+    corners = tuple(code.corners())
+    for start, end in zip(corners, corners[1:] + corners[:1]):
+        frame.draw_line(*start, *end, image.COLOR_GREEN, thickness=3)
+
+    # 默认字体显示 ASCII，完整内容由 DEVICE 控制台输出。
+    label = ascii(payload)[1:-1] or "(empty QR)"
+    if len(label) > 36:
+        label = label[:33] + "..."
+    size = image.string_size(label)
+    scale = min(1.0, (frame.width() - 10) / max(1, size.width()))
+    size = image.string_size(label, scale=scale)
+    width, height = size.width() + 8, size.height() + 6
+    left = min(x for x, _ in corners)
+    top = min(y for _, y in corners) - height - 4
+    if top < 26:
+        top = max(y for _, y in corners) + 4
+    left = max(0, min(left, frame.width() - width))
+    top = max(26, min(top, frame.height() - height))
+    frame.draw_rect(left, top, width, height, image.COLOR_GREEN, thickness=-1)
+    frame.draw_string(left + 4, top + 3, label, image.COLOR_BLACK, scale=scale, wrap=False)
+
+
 def preview_camera(rotation=180, *, shape=PREVIEW_SHAPE, colors=PREVIEW_COLORS):
     if shape not in PREVIEW_SHAPES:
         raise ValueError(f"Preview shape must be one of {', '.join(PREVIEW_SHAPES)}")
@@ -71,6 +94,7 @@ def preview_camera(rotation=180, *, shape=PREVIEW_SHAPE, colors=PREVIEW_COLORS):
     preview = display.Display()
     previous_qr = None
     reported_qr = None
+    visible_codes = set()
     previous_materials = ()
     print(f"Preview filter: {shape}; colors: {selected_labels}", flush=True)
     print("Show one QR code, or place materials in the camera view.", flush=True)
@@ -84,21 +108,25 @@ def preview_camera(rotation=180, *, shape=PREVIEW_SHAPE, colors=PREVIEW_COLORS):
 
         codes = frame.find_qrcodes()
         if codes:
-            for code in codes:
-                corners = code.corners()
-                for start, end in zip(corners, corners[1:] + corners[:1]):
-                    frame.draw_line(*start, *end, image.COLOR_GREEN)
+            decoded_codes = [code.payload().strip() for code in codes]
+            for code, decoded in zip(codes, decoded_codes):
+                draw_qr_result(frame, code, decoded, image)
+            seen_codes = set(decoded_codes)
+            for decoded in sorted(seen_codes - visible_codes):
+                print(f"QR read: {decoded!r}", flush=True)
+            visible_codes = seen_codes
 
-            if len(codes) == 1:
-                payload = codes[0].payload().strip()
+            if len(decoded_codes) == 1:
+                payload = decoded_codes[0]
                 valid = valid_task_code(payload)
                 stable = payload == previous_qr
                 if stable and payload != reported_qr:
-                    print(f"QR {'OK' if valid else 'not a task code'}: {payload}", flush=True)
+                    if valid:
+                        print(f"QR OK: {payload}", flush=True)
                     reported_qr = payload
                 status = f"QR OK: {payload}" if stable and valid else "QR: checking task code"
                 if stable and not valid:
-                    status = "QR read. Check task format in console."
+                    status = "QR read: not a task code"
                 previous_qr = payload
             else:
                 status = "QR: show one code"
@@ -106,6 +134,7 @@ def preview_camera(rotation=180, *, shape=PREVIEW_SHAPE, colors=PREVIEW_COLORS):
             previous_materials = ()
         else:
             previous_qr = reported_qr = None
+            visible_codes = set()
             blobs = frame.find_blobs(thresholds, pixels_threshold=MIN_PIXELS)
             frame_width, frame_height = frame.width(), frame.height()
             detected = set()

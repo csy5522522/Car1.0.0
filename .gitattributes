@@ -1,4 +1,5 @@
 # 发布基线保留工作区原始字节（包括 Intel HEX 的换行）。
 * -text
 *.elf binary
+*.hex whitespace=cr-at-eol
 *.pdf binary

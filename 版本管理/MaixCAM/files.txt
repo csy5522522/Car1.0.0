@@ -8,6 +8,8 @@ docs/比赛交付/视觉与扫码.md
 源码/competition/perception.py
 源码/competition/tests/test_maixcam_serial.py
 源码/maixcam_pro/main.py
+源码/maixcam_pro/qr_stage1.py
+源码/maixcam_pro/uart1_loopback_check.py
 源码/vision_robot/__init__.py
 源码/vision_robot/assets/calibration-target-A4.pdf
 源码/vision_robot/control.py
